@@ -78,6 +78,7 @@ main.addEventListener('click',e=>{
  const old=state;state=transition(lessons[index],state,a);orientation='';
  if(JSON.stringify(old)===JSON.stringify(state)&&a!=='torch')orientation=state.done?'Действие выполнено. Проверь результат и перейди к следующему шагу.':'Сначала выполни текущую задачу. '+window.DriverScreens.cue(lessons[index],state).text;
  if(state.done&&!progress.completed.includes(lessons[index].id)){progress.completed.push(lessons[index].id);save();}
+ if(lessons[index].kind==='open'&&state.done){progress.last=lessons.findIndex(l=>l.id==='auth');save();location.hash='lesson/auth';return;}
  const scroll=main.querySelector('.fs-scroll'),scanScroll=main.querySelector('.fs-scan-scroll');const offsets=[scroll?.scrollTop||0,scanScroll?.scrollTop||0];renderLesson();
  const newScroll=main.querySelector('.fs-scroll'),newScanScroll=main.querySelector('.fs-scan-scroll');if(newScroll)newScroll.scrollTop=offsets[0];if(newScanScroll)newScanScroll.scrollTop=offsets[1];
  const target=main.querySelector(state.modal?'.fs-sheet .fs-target, .fs-sheet button':state.done?'.fs-toast':'.fs-target');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}

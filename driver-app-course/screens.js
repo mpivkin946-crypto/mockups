@@ -58,7 +58,7 @@ function render(l,s,showHint=true){
  function phoneAuth(code=false){return frame(`<div class="fs-auth-top"><span>×</span><span>al-login.lamoda.ru</span><span>⋮</span></div><div class="fs-auth-brand">DRIVER APP</div><div class="fs-auth-main"><h3>${code?'Подтверждение входа':'Вход по SMS — Driver App'}</h3><div class="fs-language">русский <span>⌄</span></div><label>${code?'Код подтверждения':'Номер мобильного телефона'}<input aria-label="${code?'Учебный код':'Учебный номер телефона'}" value="${code?'2048':'+7 (900) 000-00-00'}" readonly inputmode="numeric"></label>${b('Подтвердить',code?'code':'send','auth-blue')}${b('Попробуйте другой способ','orient-auth','auth-outline')}<p class="fs-auth-caption">${code?'Введите код подтверждения для входа.':'Введите ваш номер мобильного телефона для получения кода подтверждения по SMS.'}</p></div>`,false);}
  const k=l.kind;
  if(k==='open'){
-  if(s.done)return phoneAuth();
+  if(s.done)return frame(`<div class="fs-login"><h3>Войти</h3>${b('Войти по телефону','next')}</div>`,false);
   if(!s.phase)return frame(`<div class="fs-launcher"><div class="fs-search">⌕　driver <span>×</span></div>${b('<span class="fs-la">la<small>driver</small></span><span>Driver app</span>','launch','fs-app-icon')}</div>`,false,'launcher');
   return frame(`<div class="fs-login"><div><h3>Войти</h3><p>Получите доступ к своим маршрутам</p>${b('Войти по телефону','login')}</div><div class="fs-login-footer">${b('ⓘ　Сообщить об ошибке','orient-error','fs-error-link')}<p>Driver app 1.1.0</p></div></div>`,false);
  }
