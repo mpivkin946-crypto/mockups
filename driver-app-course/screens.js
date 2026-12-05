@@ -7,7 +7,8 @@ function cue(l,s){
  if(s.modal==='agreement')return {action:s.agreementChecked?'agreement-accept':'agreement-check',text:s.agreementChecked?'Нажми «Начать работу». Это учебное подтверждение.':'Ознакомься с документами и поставь галочку принятия условий.'};
  if(s.profile)return {action:l.kind==='auth'&&!s.agreed?'agreement':'routes',text:l.kind==='auth'&&!s.agreed?'В предупреждении профиля нажми «Принять».':'Вернись во вкладку «Маршруты», чтобы продолжить.'};
  if(s.done)return {action:'next',text:'Шаг выполнен. Нажми яркую кнопку «Следующий шаг ↓» внизу тренажёра.'};
- if(s.modal)return {action:l.kind==='returns'?'accept':l.kind==='difference'?'rescan':'confirm',text:l.kind==='returns'?'Короб действительно забираем. Нажми «Добавить к возвратам».':l.kind==='difference'?'Один принятый короб пропущен. Закрой подтверждение крестиком и досканируй его.':l.kind==='arrival'?'Сверь адрес. Если приехал сюда — нажми «Подтвердить».':'Сверь данные в окне и подтверди действие.'};
+ if(s.modal)return {action:l.kind==='returns'?'accept':l.kind==='difference'?'rescan':'confirm',text:l.kind==='returns'?'Короб действительно забираем. Нажми «Добавить к возвратам».':l.kind==='difference'?'Один принятый короб пропущен. Закрой подтверждение крестиком и досканируй его.':(l.kind==='arrival'||l.embeddedArrival&&s.arrivalStage<2)?'Сверь адрес. Если приехал сюда — нажми «Подтвердить».':'Сверь данные в окне и подтверди действие.'};
+ if(l.embeddedArrival&&s.arrivalStage<2)return s.arrivalStage?{action:'arrive',text:'Сверь адрес и нажми «Прибыл на точку». Количество коробов появится после подтверждения.'}:{action:'open-point',text:'Открой следующую точку в разделе «Предстоящие», чтобы отметить прибытие.'};
  switch(l.kind){
  case 'open':return s.phase?{action:'login',text:'В центре экрана нажми «Войти по телефону».'}:{action:'launch',text:'Найди чёрную иконку La Driver и открой приложение.'};
  case 'auth':if(s.phase===2)return {action:'profile',text:'Окно закрыто, рейсы пока скрыты. Открой «Профиль» и прими соглашение там.'};return s.phase?{action:'code',text:'Код 2048 уже введён для примера. Нажми «Подтвердить».'}:{action:'send',text:'В примере номер заполнен. Нажми «Подтвердить» под полем.'};
@@ -66,6 +67,11 @@ function render(l,s,showHint=true){
  const k=l.kind;
  if(k==='auth'&&s.modal==='agreement')modal=sheet('Пользовательское соглашение',`<div class="fs-agreement-links">${b('↗ Пользовательское соглашение','orient-agreement','fs-profile-link')}${b('↗ Политика обработки персональных данных','orient-policy','fs-profile-link')}</div><label class="fs-consent"><input type="checkbox" data-action="agreement-check" ${s.agreementChecked?'checked':''}>Я ознакомлен(а) с Политикой обработки персональных данных и принимаю условия Пользовательского соглашения</label>`,'Начать работу','agreement-accept');
  if(s.profile)return frame(`<div class="fs-scroll"><div class="fs-profile-head"><h3>Иван Шувалов</h3><p class="fs-meta">Учебный водитель</p></div><div class="fs-profile-body">${k==='auth'&&!s.agreed?`<div class="fs-warning"><p>Для работы в приложении необходимо принять условия пользовательского соглашения</p>${b('Принять','agreement','fs-profile-link')}</div>`:''}${b('Пользовательское соглашение','orient-agreement','fs-profile-link')}${b('Политика обработки персональных данных','orient-policy','fs-profile-link')}${b('ⓘ Сообщить об ошибке','orient-error','fs-profile-link')}${b('⇥ Выйти из аккаунта','orient-logout','fs-profile-link')}</div></div><p class="fs-version">Driver app 1.1.0</p>${s.feedback==='Спасибо!'?toast('Спасибо!'):''}`);
+ if(l.embeddedArrival&&s.arrivalStage<2){
+  if(!s.arrivalStage)return route(at);
+  if(s.modal==='arrival')modal=sheet('Отметить прибытие на точку',`<p>Перепроверьте адрес и убедитесь, что машина готова к работе</p><p>${stops[at].name}</p><p class="fs-meta">План ${stops[at].time}</p>`,'Подтвердить');
+  return point(l.place,{arrived:false});
+ }
  if(k==='open'){
   if(s.done)return frame(`<div class="fs-login"><h3>Войти</h3>${b('Войти по телефону','next')}</div>`,false);
   if(!s.phase)return frame(`<div class="fs-launcher"><div class="fs-search">⌕　driver <span>×</span></div>${b('<span class="fs-la">la<small>driver</small></span><span>Driver app</span>','launch','fs-app-icon')}</div>`,false,'launcher');

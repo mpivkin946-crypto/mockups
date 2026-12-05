@@ -52,7 +52,7 @@ for(const l of lessons){
 }
 
 
-// Teach arrival once; subsequent lessons begin after arrival is recorded.
+// Teach arrival separately once; require it inside later point lessons.
 const previousLessonIds=lessons.map(l=>l.id);
 const lessonAliases={
  'pvz-arrival':'unload-first',
@@ -62,8 +62,9 @@ const lessonAliases={
 };
 for(let i=lessons.length-1;i>=0;i--)if(lessonAliases[lessons[i].id])lessons.splice(i,1);
 for(const l of lessons){
- if(l.kind==='partial')l.world=`Ты приехал: ${stops[l.at].name}. Прибытие уже отмечено. `+l.world;
- if(l.id==='return-scan')l.world='Ты приехал на конечный ТВХ с девятью возвратами. Прибытие уже отмечено; все принятые возвраты видны в списке. '+l.world;
+ if(l.kind==='partial')l.world=`Ты приехал: ${stops[l.at].name}. Сначала отметь прибытие в приложении, затем приступай к коробам. `+l.world;
+ if(l.id==='return-scan')l.world='Ты приехал на конечный ТВХ с девятью возвратами. Отметь прибытие — после подтверждения все принятые возвраты появятся в списке. '+l.world;
+ if(l.kind==='partial'||l.id==='return-scan'){l.embeddedArrival=true;l.task='Открой точку и подтверди прибытие. '+l.task;}
  if(l.kind==='completed'&&l.at>1){
   l.title='Заверши работу на ПВЗ';
   l.task='Нажми «Завершить работу на точке».';
@@ -89,7 +90,7 @@ const help=[
  {id:'twh',title:'Как сдать возвраты на конечном ТВХ?',lesson:'return-scan',summary:'Все возвраты — в одной точке.',steps:['Отметь прибытие на конечный ТВХ.','Открой разгрузку: в списке уже есть принятые возвраты, включая внеплановые.','Выгрузи и просканируй каждый короб.','Подпиши разгрузку, заверши работу на точке и весь маршрут.'],note:'Повторно заходить в каждое ПВЗ не нужно.'},
  {id:'torch',title:'Сканирую уже в кузове',lesson:'warehouse-scan',summary:'Допустим и такой порядок.',steps:['Можно сканировать перед погрузкой или уже загруженные в кузов короба.','Если темно, включи фонарик в сканере.','После каждого скана проверь отметку и счётчик.'],note:'Проверь каждый принятый короб, независимо от места сканирования.'}
 ];
-function initial(){return {profile:false,agreed:false,agreementChecked:false,phase:0,count:0,loaded:0,tab:'unload',modal:false,loadSigned:false,unloadSigned:false,expanded:false,opened:false,torch:false,question:0,feedback:'',correct:false,done:false};}
+function initial(){return {arrivalStage:0,profile:false,agreed:false,agreementChecked:false,phase:0,count:0,loaded:0,tab:'unload',modal:false,loadSigned:false,unloadSigned:false,expanded:false,opened:false,torch:false,question:0,feedback:'',correct:false,done:false};}
 function transition(lesson,old,action){
  const s={...old};const k=lesson.kind;
  if(action==='profile'&&(k!=='auth'||s.phase>=2)){s.profile=true;s.feedback='';return s;}
@@ -99,6 +100,12 @@ function transition(lesson,old,action){
  if(action==='agreement-accept'&&s.modal==='agreement'&&s.agreementChecked){s.agreed=true;s.modal=false;s.done=true;s.feedback='Спасибо!';return s;}
  if(action==='torch'){s.torch=!s.torch;return s;}
  if(action==='dismiss'){s.modal=false;return s;}
+ if(lesson.embeddedArrival&&s.arrivalStage<2){
+  if(action==='open-point')s.arrivalStage=1;
+  if(action==='arrive'&&s.arrivalStage===1)s.modal='arrival';
+  if(action==='confirm'&&s.modal==='arrival'){s.modal=false;s.arrivalStage=2;}
+  return s;
+ }
  if(k==='partial'&&s.phase===1&&(action==='tab-load'||action==='tab-unload')){s.tab=action==='tab-load'?'load':'unload';return s;}
  if(k==='completed'&&action==='toggle'&&s.phase===1){s.expanded=!s.expanded;if(s.expanded)s.opened=true;else if(s.opened)s.done=true;return s;}
  if(s.done)return s;
