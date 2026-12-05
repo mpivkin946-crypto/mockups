@@ -1,10 +1,10 @@
 (function(){
 'use strict';
-const {lessons,questions,help,initial,transition}=window.DriverCourse;
+const {lessons,questions,help,initial,transition,previousLessonIds,lessonAliases}=window.DriverCourse;
 const main=document.getElementById('main'),key='la-driver-course-v3';
 let progress={completed:[],last:0},state=initial(),index=0,mode='home',returnHelp='',storageAvailable=true,lessonView='app',showHints=true,focusScreen=false,orientation='',focusPreference=null,introOpen=false;
-try{const p=JSON.parse(localStorage.getItem(key));if(p&&Array.isArray(p.completed)){progress.completed=p.completed.filter(x=>lessons.some(l=>l.id===x));progress.last=Number.isInteger(p.last)&&p.last>=0&&p.last<lessons.length?p.last:0;}}catch(e){storageAvailable=false;}
-function save(){try{localStorage.setItem(key,JSON.stringify(progress));}catch(e){storageAvailable=false;}}
+try{const p=JSON.parse(localStorage.getItem(key));if(p&&Array.isArray(p.completed)){progress.completed=p.completed.filter(x=>lessons.some(l=>l.id===x));const lastId=p.lastId||previousLessonIds[p.last];progress.last=Math.max(0,lessons.findIndex(l=>l.id===(lessonAliases[lastId]||lastId)));}}catch(e){storageAvailable=false;}
+function save(){progress.lastId=lessons[progress.last]?.id;try{localStorage.setItem(key,JSON.stringify(progress));}catch(e){storageAvailable=false;}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const btn=(text,action,cls='app-button',disabled=false)=>`<button class="${cls}" data-action="${action}" ${disabled?'disabled':''}>${text}</button>`;
 const warehouse='Москва Лобненская 18с2 (ТВХ)',pvz='Королев Космонавтов 12В (ПВЗ)';
@@ -66,6 +66,7 @@ function renderResult(){const all=progress.completed.length===lessons.length;mai
 function route(){
  const parts=location.hash.slice(1).split('/');mode=parts[0]||'home';returnHelp='';state=initial();lessonView='app';orientation='';
  const lessonMode=mode==='lesson'||mode==='practice';
+ if(lessonMode&&lessonAliases[parts[1]])parts[1]=lessonAliases[parts[1]];
  focusScreen=lessonMode&&parts[1]!=='check'&&(focusPreference===null?Boolean(window.matchMedia?.('(max-width: 699px)').matches):focusPreference);
  introOpen=focusScreen;
  document.body.classList.toggle('in-lesson',lessonMode);document.body.classList.toggle('focus-screen',focusScreen);

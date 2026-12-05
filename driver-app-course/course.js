@@ -51,6 +51,27 @@ for(const l of lessons){
  if(l.id==='return-scan'){l.task='Открой сканер и просканируй все девять возвратов.';l.tip='Поднеси камеру к коробу. Включи звук и вибрацию и проверяй отметки. После девятого скана счётчик станет 9/9.';}
 }
 
+
+// Teach arrival once; subsequent lessons begin after arrival is recorded.
+const previousLessonIds=lessons.map(l=>l.id);
+const lessonAliases={
+ 'pvz-arrival':'unload-first',
+ 'pvz2-pvz-arrival':'pvz2-unload-first',
+ 'pvz3-pvz-arrival':'pvz3-unload-first',
+ 'return-arrival':'return-scan'
+};
+for(let i=lessons.length-1;i>=0;i--)if(lessonAliases[lessons[i].id])lessons.splice(i,1);
+for(const l of lessons){
+ if(l.kind==='partial')l.world=`Ты приехал: ${stops[l.at].name}. Прибытие уже отмечено. `+l.world;
+ if(l.id==='return-scan')l.world='Ты приехал на конечный ТВХ с девятью возвратами. Прибытие уже отмечено; все принятые возвраты видны в списке. '+l.world;
+ if(l.kind==='completed'&&l.at>1){
+  l.title='Заверши работу на ПВЗ';
+  l.task='Нажми «Завершить работу на точке».';
+  l.tip='Операции уже подтверждены. Осталось завершить работу на точке перед выездом.';
+  l.remember=l.at<3?'Продолжай рейс к следующей точке маршрута.':'Следующая точка — конечный ТВХ. Там сдай все собранные возвраты вместе.';
+ }
+}
+
 const questions=[
  {q:'Загрузка 0/0, но на ПВЗ подготовлены возвратные короба. Что делать?',answers:['Уехать: в плане ноль','Просканировать каждый и подтвердить добавление к возвратам','Забрать без сканирования'],correct:1,why:'0/0 — это план. Подготовленные возвраты нужно просканировать и проверить их добавление в список.'},
  {q:'Разгрузка ещё 1/2. Можно начать загрузку возвратов?',answers:['Да, можно переключаться между операциями','Нет, сначала нужно подписать разгрузку'],correct:0,why:'Операции независимы. Можно чередовать их, а затем отдельно завершить каждую.'},
@@ -65,7 +86,7 @@ const help=[
  {id:'difference',title:'План и факт разошлись',lesson:'difference',summary:'Проверь количество до подписания.',steps:['Сравни физическое количество и отметки в списке.','Если пропущен скан принятого короба, вернись к сканированию.','Если подтверждаешь расхождение, внимательно проверь факт перед «Завершить и подписать».'],note:'Пилот допускает подтверждение неполного количества, даже нуля. Подпись фиксирует указанный факт; это не рекомендация пропускать сканы.'},
  {id:'leave',title:'Что проверить перед выездом?',lesson:'pvz-finish',summary:'Короба, операции и завершение точки.',steps:['Все переданные и принятые короба отсканированы.','Количество в приложении сверено с фактом.','Каждая нужная операция завершена и подписана.','Нажата кнопка «Завершить работу на точке».','Проверена следующая точка маршрута.'],note:'Завершение загрузки или разгрузки не закрывает точку автоматически.'},
  {id:'closed',title:'Куда пропала завершённая точка?',lesson:'pvz-close',summary:'Она в нижнем сворачиваемом списке.',steps:['Открой список точек маршрута.','Внизу нажми «Показать завершённые».','Для сворачивания нажми «Скрыть завершённые».'],note:'Предстоящие точки остаются выше.'},
- {id:'twh',title:'Как сдать возвраты на конечном ТВХ?',lesson:'return-arrival',summary:'Все возвраты — в одной точке.',steps:['Отметь прибытие на конечный ТВХ.','Открой разгрузку: в списке уже есть принятые возвраты, включая внеплановые.','Выгрузи и просканируй каждый короб.','Подпиши разгрузку, заверши работу на точке и весь маршрут.'],note:'Повторно заходить в каждое ПВЗ не нужно.'},
+ {id:'twh',title:'Как сдать возвраты на конечном ТВХ?',lesson:'return-scan',summary:'Все возвраты — в одной точке.',steps:['Отметь прибытие на конечный ТВХ.','Открой разгрузку: в списке уже есть принятые возвраты, включая внеплановые.','Выгрузи и просканируй каждый короб.','Подпиши разгрузку, заверши работу на точке и весь маршрут.'],note:'Повторно заходить в каждое ПВЗ не нужно.'},
  {id:'torch',title:'Сканирую уже в кузове',lesson:'warehouse-scan',summary:'Допустим и такой порядок.',steps:['Можно сканировать перед погрузкой или уже загруженные в кузов короба.','Если темно, включи фонарик в сканере.','После каждого скана проверь отметку и счётчик.'],note:'Проверь каждый принятый короб, независимо от места сканирования.'}
 ];
 function initial(){return {profile:false,agreed:false,agreementChecked:false,phase:0,count:0,loaded:0,tab:'unload',modal:false,loadSigned:false,unloadSigned:false,expanded:false,opened:false,torch:false,question:0,feedback:'',correct:false,done:false};}
@@ -79,6 +100,7 @@ function transition(lesson,old,action){
  if(action==='torch'){s.torch=!s.torch;return s;}
  if(action==='dismiss'){s.modal=false;return s;}
  if(k==='partial'&&s.phase===1&&(action==='tab-load'||action==='tab-unload')){s.tab=action==='tab-load'?'load':'unload';return s;}
+ if(k==='completed'&&action==='toggle'&&s.phase===1){s.expanded=!s.expanded;if(s.expanded)s.opened=true;else if(s.opened)s.done=true;return s;}
  if(s.done)return s;
  if(k==='open'){if(action==='launch'&&s.phase===0)s.phase=1;if(action==='login'&&s.phase===1)s.done=true;}
  if(k==='auth'){if(action==='send'&&s.phase===0)s.phase=1;if(action==='code'&&s.phase===1){s.phase=2;s.modal='agreement';}}
@@ -108,8 +130,7 @@ function transition(lesson,old,action){
   if(action==='sign-difference'&&s.modal)s.feedback='Так можно зафиксировать факт 1, но в этой ситуации приняты два короба. Вернись и досканируй второй, чтобы учесть всё принятое.';
  }
  if(k==='completed'){
-  if(action==='close')s.phase=1;
-  if(action==='toggle'&&s.phase===1){s.expanded=!s.expanded;if(s.expanded)s.opened=true;else if(s.opened)s.done=true;}
+  if(action==='close'){s.phase=1;if(lesson.at>1)s.done=true;}
  }
  if(k==='finish'){
   if(action==='finish-op'&&s.phase===0)s.modal=true;
@@ -123,5 +144,5 @@ function transition(lesson,old,action){
  }
  return s;
 }
-const api={lessons,stops,questions,help,initial,transition};root.DriverCourse=api;if(typeof module==='object')module.exports=api;
+const api={lessons,stops,previousLessonIds,lessonAliases,questions,help,initial,transition};root.DriverCourse=api;if(typeof module==='object')module.exports=api;
 })(typeof globalThis==='object'?globalThis:this);
